@@ -226,230 +226,132 @@ mod tests {
 
     #[test]
     fn test_leading_zeros() {
-        assert_debug_snapshot!(leading_zeros().easy_parse("001"));
-        assert_debug_snapshot!(leading_zeros().easy_parse("0001"));
-        assert_debug_snapshot!(leading_zeros().easy_parse("01"));
-        assert_debug_snapshot!(leading_zeros().easy_parse("00"));
-        assert_debug_snapshot!(leading_zeros().easy_parse("0"));
-        assert_debug_snapshot!(leading_zeros().easy_parse("042"));
-        assert_debug_snapshot!(leading_zeros().easy_parse("042"));
+        for (name, x) in [
+            ("leading_zeros", "001"),
+            ("leading_zeros-2", "0001"),
+            ("leading_zeros-3", "01"),
+            ("leading_zeros-4", "00"),
+            ("leading_zeros-5", "0"),
+            ("leading_zeros-6", "042"),
+            ("leading_zeros-7", "042"),
+        ] {
+            assert_debug_snapshot!(name, leading_zeros().easy_parse(x));
+        }
     }
 
     #[test]
     fn test_range_digits() {
-        assert_debug_snapshot!(range_digits().easy_parse("001-003"));
-        assert_debug_snapshot!(range_digits().easy_parse("001 -  003"));
-        assert_debug_snapshot!(range_digits().easy_parse("1-100"));
-        assert_debug_snapshot!(range_digits().easy_parse("100-0"));
+        for (name, x) in [
+            ("range_digits", "001-003"),
+            ("range_digits-2", "001 -  003"),
+            ("range_digits-3", "1-100"),
+            ("range_digits-4", "100-0"),
+        ] {
+            assert_debug_snapshot!(name, range_digits().easy_parse(x));
+        }
     }
 
     #[test]
     fn test_disjoint_digits() {
-        assert_debug_snapshot!(disjoint_digits().easy_parse("1,2,3,4,5]"));
-        assert_debug_snapshot!(disjoint_digits().easy_parse("1,2,3-5"));
-        assert_debug_snapshot!(disjoint_digits().easy_parse("1,2,006,0007,3-5"));
+        for (name, x) in [
+            ("disjoint_digits", "1,2,3,4,5]"),
+            ("disjoint_digits-2", "1,2,3-5"),
+            ("disjoint_digits-3", "1,2,006,0007,3-5"),
+        ] {
+            assert_debug_snapshot!(name, disjoint_digits().easy_parse(x));
+        }
     }
 
     #[test]
     fn test_range() {
-        assert_debug_snapshot!(range().easy_parse("[1,2,3,4,5]"));
-        assert_debug_snapshot!(range().easy_parse("[1,2,3-5]"));
-        assert_debug_snapshot!(range().easy_parse("[1,2,3-5,6,7,8-10]"));
-        assert_debug_snapshot!(range().easy_parse("[01-10]"));
+        for (name, x) in [
+            ("range", "[1,2,3,4,5]"),
+            ("range-2", "[1,2,3-5]"),
+            ("range-3", "[1,2,3-5,6,7,8-10]"),
+            ("range-4", "[01-10]"),
+        ] {
+            assert_debug_snapshot!(name, range().easy_parse(x));
+        }
     }
 
     #[test]
     fn test_hostlist() {
-        assert_debug_snapshot!(hostlist().easy_parse("oss1.local"));
-        assert_debug_snapshot!(hostlist().easy_parse("oss[1,2].local"));
-        assert_debug_snapshot!(hostlist().easy_parse(
-            "hostname[2,6,7].iml.com,hostname[10,11-12,2-3,5].iml.com,hostname[15-17].iml.com"
-        ));
+        for (name, x) in [
+            ("hostlist", "oss1.local"),
+            ("hostlist-2", "oss[1,2].local"),
+            (
+                "hostlist-3",
+                "hostname[2,6,7].iml.com,hostname[10,11-12,2-3,5].iml.com,hostname[15-17].iml.com",
+            ),
+        ] {
+            assert_debug_snapshot!(name, hostlist().easy_parse(x));
+        }
     }
 
     #[test]
     fn test_hostlists() {
-        assert_debug_snapshot!(hostlists().easy_parse("oss1.local"));
-        assert_debug_snapshot!(hostlists().easy_parse("oss[1,2].local"));
-        assert_debug_snapshot!(hostlists().easy_parse(
-            "hostname[2,6,7].iml.com,hostname[10,11-12,2-3,5].iml.com,hostname[15-17].iml.com"
-        ));
-        assert_debug_snapshot!(hostlists().easy_parse(
-            "hostname[2,6,7].iml.com, hostname[10,11-12,2-3,5].iml.com, hostname[15-17].iml.com"
-        ));
+        for (name, x) in [
+            ("hostlists", "oss1.local"),
+            ("hostlists-2", "oss[1,2].local"),
+            ("hostlists-3", "hostname[2,6,7].iml.com,hostname[10,11-12,2-3,5].iml.com,hostname[15-17].iml.com"),
+            ("hostlists-4", "hostname[2,6,7].iml.com, hostname[10,11-12,2-3,5].iml.com, hostname[15-17].iml.com"),
+        ] {
+            assert_debug_snapshot!(name, hostlists().easy_parse(x));
+        }
     }
 
     #[test]
     fn test_parse() {
-        assert_debug_snapshot!(parse("oss[1,2].local"));
+        for (name, x) in [
+            ("parse", "oss[1,2].local"),
+            ("parse-2", "oss1.local"),
+            ("parse-3", "hostname[10,11-12,002-003,5].iml.com"),
+            ("parse-4", "hostname[2,6,7].iml.com,hostname[10,11-12,2-3,5].iml.com,hostname[15-17].iml.com"),
+            ("parse-5", "hostname[2,6,7].iml.com,  hostname[10,11-12,2-3,5].iml.com, hostname[15-17].iml.com"),
+            ("single item without ranges", "hostname1.iml.com"),
+            ("two items without ranges", "hostname1.iml.com, hostname2.iml.com"),
+            ("single item with single range", "hostname[6].iml.com"),
+            ("single item with single range and nothing after the range", "hostname[6]"),
+            ("single item with single digit prefixed range", "hostname[09-11]"),
+            ("single item with double digit prefixed range", "hostname[009-011]"),
+            ("single item in reverse order", "hostname[7-5]"),
+            ("multiple items combined into regular and reverse order", "hostname[7-5], hostname[8,9], hostname[3,2,1]"),
+            ("long range with prefix", "hostname[001-999]"),
+            ("single item with two ranges", "hostname[6,7]-[9-11].iml.com"),
+            ("single item with range containing mixture of comma and dash", "hostname[7,9-11].iml.com"),
+            ("Single range per hostname with dup", "hostname[2,6,7].iml.com,hostname[10,11-12,2-4,5].iml.com, hostname[15-17].iml.com"),
+            ("Multiple ranges per hostname in which the difference is 1", "hostname[1,2-3].iml[2,3].com,hostname[3,4,5].iml[2,3].com,hostname[5-6,7].iml[2,3].com"),
+            ("Multiple ranges per hostname in which the difference is 1 two formats", "hostname[1,2-3].iml[2,3].com,hostname[1,2,3].iml[2,4].com"),
+            ("Multiple ranges per hostname in which the difference is gt 1", "hostname[1,2-3].iml[2,3].com,hostname[4,5].iml[3,4].com"),
+            ("Overlapping ranges", "hostname[1,2-3].iml[2,3].com,hostname[3,4,5].iml[3,4].com"),
+            ("Duplicate without using a range", "hostname4.iml.com,hostname4.iml.com"),
+            ("Single item with single range and additional characters after range", "hostname[0-3]-eth0.iml.com"),
+            ("Single item with an underscore before the range", "lustre1_mdt[0000-0001]"),
+            ("Single item with three ranges separated by character", "hostname[1,2]-[3-4]-[5,6].iml.com"),
+            ("Single item with two ranges and no separation between the ranges", "hostname[1,2][3,4].iml.com"),
+            ("Single item with prefix range starting at 0", "test[000-002].localdomain"),
+            ("Combined Ranges", "hostname[2,6,7].iml.com,hostname[10,11-12,2-3,5].iml.com, hostname[15-17].iml.com"),
+            ("Padding with a single and double digit number", "hostname[06-10]"),
+            ("Invalid character in range (snowman)", "test[00☃-002].localdomain"),
+            ("Empty expression", ""),
+            ("No separation between comma's", "hostname[1,,2].iml.com"),
+            ("No separation between dashes", "hostname[1--2].iml.com"),
+            ("No separation between dash and comma", "hostname[1-,2].iml.com"),
+            ("No separation between comma and dash", "hostname[1,-2].iml.com"),
+            ("Missing closing brace", "hostname[1"),
+            ("Ending an expression with a comma", "hostname[1],"),
+            ("Beginning and ending prefixes don't match two single digit numbers", "hostname[01-009]"),
+            ("Having a closing brace before an opening brace", "hostname]00[asdf"),
+        ] {
+            assert_debug_snapshot!(name, parse(x));
+        }
+    }
 
-        assert_debug_snapshot!(parse("oss1.local"));
-
-        assert_debug_snapshot!(parse("hostname[10,11-12,002-003,5].iml.com"));
-
-        assert_debug_snapshot!(parse(
-            "hostname[2,6,7].iml.com,hostname[10,11-12,2-3,5].iml.com,hostname[15-17].iml.com"
-        ));
-
-        assert_debug_snapshot!(parse(
-            "hostname[2,6,7].iml.com,  hostname[10,11-12,2-3,5].iml.com, hostname[15-17].iml.com"
-        ));
-
-        assert_debug_snapshot!("single item without ranges", parse("hostname1.iml.com"));
-
-        assert_debug_snapshot!(
-            "two items without ranges",
-            parse("hostname1.iml.com, hostname2.iml.com")
-        );
-
-        assert_debug_snapshot!(
-            "single item with single range",
-            parse("hostname[6].iml.com")
-        );
-
-        assert_debug_snapshot!(
-            "single item with single range and nothing after the range",
-            parse("hostname[6]")
-        );
-
-        assert_debug_snapshot!(
-            "single item with single digit prefixed range",
-            parse("hostname[09-11]")
-        );
-        assert_debug_snapshot!(
-            "single item with double digit prefixed range",
-            parse("hostname[009-011]")
-        );
-
-        assert_debug_snapshot!("single item in reverse order", parse("hostname[7-5]"));
-
-        assert_debug_snapshot!(
-            "multiple items combined into regular and reverse order",
-            parse("hostname[7-5], hostname[8,9], hostname[3,2,1]")
-        );
-
-        assert_debug_snapshot!("long range with prefix", parse("hostname[001-999]"));
-
-        assert_debug_snapshot!(
-            "single item with two ranges",
-            parse("hostname[6,7]-[9-11].iml.com")
-        );
-
-        assert_debug_snapshot!(
-            "single item with range containing mixture of comma and dash",
-            parse("hostname[7,9-11].iml.com")
-        );
-
-        assert_debug_snapshot!(
-            "Single range per hostname with dup",
-            parse(
-                "hostname[2,6,7].iml.com,hostname[10,11-12,2-4,5].iml.com, hostname[15-17].iml.com"
-            )
-        );
-
-        assert_debug_snapshot!("Multiple ranges per hostname in which the difference is 1", parse("hostname[1,2-3].iml[2,3].com,hostname[3,4,5].iml[2,3].com,hostname[5-6,7].iml[2,3].com"));
-
-        assert_debug_snapshot!(
-            "Multiple ranges per hostname in which the difference is 1 two formats",
-            parse("hostname[1,2-3].iml[2,3].com,hostname[1,2,3].iml[2,4].com")
-        );
-
-        assert_debug_snapshot!(
-            "Multiple ranges per hostname in which the difference is gt 1",
-            parse("hostname[1,2-3].iml[2,3].com,hostname[4,5].iml[3,4].com")
-        );
-
+    #[test]
+    fn test_parse_refuses_a_start_with_less_padding_than_its_end() {
         assert_debug_snapshot!(
             "no prefix to prefix should throw an error",
             parse("hostname[9-0011]").unwrap_err()
-        );
-
-        assert_debug_snapshot!(
-            "Overlapping ranges",
-            parse("hostname[1,2-3].iml[2,3].com,hostname[3,4,5].iml[3,4].com")
-        );
-
-        assert_debug_snapshot!(
-            "Duplicate without using a range",
-            parse("hostname4.iml.com,hostname4.iml.com")
-        );
-
-        assert_debug_snapshot!(
-            "Single item with single range and additional characters after range",
-            parse("hostname[0-3]-eth0.iml.com")
-        );
-
-        assert_debug_snapshot!(
-            "Single item with an underscore before the range",
-            parse("lustre1_mdt[0000-0001]")
-        );
-
-        assert_debug_snapshot!(
-            "Single item with three ranges separated by character",
-            parse("hostname[1,2]-[3-4]-[5,6].iml.com")
-        );
-
-        assert_debug_snapshot!(
-            "Single item with two ranges and no separation between the ranges",
-            parse("hostname[1,2][3,4].iml.com")
-        );
-
-        assert_debug_snapshot!(
-            "Single item with prefix range starting at 0",
-            parse("test[000-002].localdomain")
-        );
-
-        assert_debug_snapshot!(
-            "Combined Ranges",
-            parse(
-                "hostname[2,6,7].iml.com,hostname[10,11-12,2-3,5].iml.com, hostname[15-17].iml.com"
-            )
-        );
-
-        assert_debug_snapshot!(
-            "Padding with a single and double digit number",
-            parse("hostname[06-10]")
-        );
-
-        assert_debug_snapshot!(
-            "Invalid character in range (snowman)",
-            parse("test[00☃-002].localdomain")
-        );
-
-        assert_debug_snapshot!("Empty expression", parse(""));
-
-        assert_debug_snapshot!(
-            "No separation between comma's",
-            parse("hostname[1,,2].iml.com")
-        );
-
-        assert_debug_snapshot!(
-            "No separation between dashes",
-            parse("hostname[1--2].iml.com")
-        );
-
-        assert_debug_snapshot!(
-            "No separation between dash and comma",
-            parse("hostname[1-,2].iml.com")
-        );
-
-        assert_debug_snapshot!(
-            "No separation between comma and dash",
-            parse("hostname[1,-2].iml.com")
-        );
-
-        assert_debug_snapshot!("Missing closing brace", parse("hostname[1"));
-
-        assert_debug_snapshot!("Ending an expression with a comma", parse("hostname[1],"));
-
-        assert_debug_snapshot!(
-            "Beginning and ending prefixes don't match two single digit numbers",
-            parse("hostname[01-009]")
-        );
-
-        assert_debug_snapshot!(
-            "Having a closing brace before an opening brace",
-            parse("hostname]00[asdf")
         );
     }
 
@@ -474,6 +376,10 @@ mod tests {
     #[test]
     fn test_padded_range_keeps_start_width() {
         assert_snapshot!(ends("n[010-100]"), @r#"["n010", "n011", "n012"] ["n099", "n100"] 91"#);
+    }
+
+    #[test]
+    fn test_padded_range_keeps_start_width_of_four() {
         assert_snapshot!(ends("n[0010-0100]"), @r#"["n0010", "n0011", "n0012"] ["n0099", "n0100"] 91"#);
     }
 
