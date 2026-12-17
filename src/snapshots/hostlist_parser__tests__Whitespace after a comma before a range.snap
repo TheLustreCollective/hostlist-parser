@@ -1,0 +1,36 @@
+---
+source: src/lib.rs
+expression: parse(x)
+---
+Err(
+    Errors {
+        position: 3,
+        errors: [
+            Unexpected(
+                Token(
+                    '[',
+                ),
+            ),
+            Expected(
+                Static(
+                    "letter or digit",
+                ),
+            ),
+            Expected(
+                Token(
+                    '-',
+                ),
+            ),
+            Expected(
+                Token(
+                    '.',
+                ),
+            ),
+            Expected(
+                Token(
+                    '_',
+                ),
+            ),
+        ],
+    },
+)

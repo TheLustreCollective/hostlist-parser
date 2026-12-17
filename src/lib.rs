@@ -387,6 +387,52 @@ mod tests {
     }
 
     #[test]
+    fn test_parse_whitespace_around_an_item() {
+        for (name, x) in [
+            ("Whitespace before the first name", " a"),
+            ("Whitespace after the last name", "a "),
+            ("Tab and newline around a name", "\ta\n"),
+            ("No-break space before a name", "\u{a0}a"),
+            ("Whitespace before a range at the start", " [1-2]"),
+            ("Whitespace before a name with a range", " n[1-2]"),
+            ("Whitespace after a range at the end", "n[1-2] "),
+            ("Whitespace before a comma", "a ,b"),
+            ("Whitespace after a comma", "a, b"),
+            ("Whitespace around a comma", "a , b"),
+            ("Tabs around a comma", "a\t,\tb"),
+            ("Newline after a comma", "a,\nb"),
+            ("Whitespace after a comma before a range", "a, [1-2]"),
+            ("Whitespace after a range before a comma", "n[1-2] ,m"),
+            ("Whitespace around a range in brackets", "n[ 1-2 ]"),
+            ("Whitespace around a dash in brackets", "n[1 - 2]"),
+            ("Whitespace before a comma in brackets", "n[1 ,2]"),
+            ("Whitespace around numbers in brackets", "n[ 1, 2 ]"),
+            ("Only whitespace", "  "),
+            ("Whitespace before a last comma", "a ,"),
+        ] {
+            assert_debug_snapshot!(name, parse(x));
+        }
+    }
+
+    #[test]
+    fn test_parse_whitespace_inside_an_item() {
+        for (name, x) in [
+            ("Whitespace between two names", "node1 node2"),
+            ("Whitespace between a name and a range", "node [1-2]"),
+            ("Whitespace between a range and a name", "node[1-2] .local"),
+            ("Whitespace between two ranges", "n[1-2] [3-4]"),
+            ("Tab between two names", "a\tb"),
+            ("Newline between two names", "a\nb"),
+            ("No-break space between two names", "a\u{a0}b"),
+            ("Whitespace inside the second item", "a,b c"),
+            ("Whitespace inside the first item", "a b,c"),
+            ("Two spaces between two names", "a  b"),
+        ] {
+            assert_debug_snapshot!(name, parse(x));
+        }
+    }
+
+    #[test]
     fn test_parse_refuses_a_start_with_less_padding_than_its_end() {
         assert_debug_snapshot!(
             "no prefix to prefix should throw an error",
