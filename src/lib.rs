@@ -10,14 +10,14 @@ use crate::structures::{Part, RangeOutput};
 use combine::{
     attempt, between, choice, eof,
     error::{ParseError, StreamError},
-    many1, not_followed_by, optional,
+    look_ahead, many1, not_followed_by, optional,
     parser::{
-        char::{alpha_num, digit, spaces},
+        char::{alpha_num, digit, space, spaces},
         combinator::ignore,
         repeat::repeat_until,
         EasyParser,
     },
-    sep_by1,
+    sep_by1, skip_many1,
     stream::{Stream, StreamErrorFor},
     token, Parser,
 };
@@ -63,12 +63,37 @@ where
     optional(spaces())
 }
 
+fn host_char<I>() -> impl Parser<I, Output = char>
+where
+    I: Stream<Token = char>,
+    I::Error: ParseError<I::Token, I::Range, I::Position>,
+{
+    alpha_num().or(dash()).or(token('.')).or(token('_'))
+}
+
 fn host_elements<I>() -> impl Parser<I, Output = String>
 where
     I: Stream<Token = char>,
     I::Error: ParseError<I::Token, I::Range, I::Position>,
 {
-    many1(alpha_num().or(dash()).or(token('.')).or(token('_')))
+    many1(host_char())
+}
+
+fn whitespace_inside<I>() -> impl Parser<I, Output = ()>
+where
+    I: Stream<Token = char>,
+    I::Error: ParseError<I::Token, I::Range, I::Position>,
+{
+    optional(attempt(look_ahead(
+        skip_many1(space()).with(open_bracket().or(host_char())),
+    )))
+    .silent()
+    .and_then(|x| match x {
+        Some(_) => Err(StreamErrorFor::<I>::unexpected_static_message(
+            "whitespace in a host name; separate hosts with a comma",
+        )),
+        None => Ok(()),
+    })
 }
 
 fn digits<I>() -> impl Parser<I, Output = String>
@@ -178,7 +203,8 @@ where
                 .with(host_elements())
                 .map(Part::String)
                 .right(),
-        ]),
+        ])
+        .skip(whitespace_inside()),
         attempt(optional_spaces().skip(ignore(comma()).or(eof()))),
     )
     .and_then(|xs: Vec<_>| {

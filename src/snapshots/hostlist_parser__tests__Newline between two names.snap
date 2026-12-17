@@ -2,8 +2,20 @@
 source: src/lib.rs
 expression: parse(x)
 ---
-Ok(
-    [
-        "ab",
-    ],
+Err(
+    Errors {
+        position: 1,
+        errors: [
+            Unexpected(
+                Static(
+                    "whitespace in a host name; separate hosts with a comma",
+                ),
+            ),
+            Unexpected(
+                Token(
+                    '\n',
+                ),
+            ),
+        ],
+    },
 )

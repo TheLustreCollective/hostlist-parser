@@ -4,31 +4,16 @@ expression: parse(x)
 ---
 Err(
     Errors {
-        position: 7,
+        position: 6,
         errors: [
             Unexpected(
-                Token(
-                    '[',
-                ),
-            ),
-            Expected(
                 Static(
-                    "letter or digit",
+                    "whitespace in a host name; separate hosts with a comma",
                 ),
             ),
-            Expected(
+            Unexpected(
                 Token(
-                    '-',
-                ),
-            ),
-            Expected(
-                Token(
-                    '.',
-                ),
-            ),
-            Expected(
-                Token(
-                    '_',
+                    ' ',
                 ),
             ),
         ],
