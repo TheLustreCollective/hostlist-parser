@@ -234,20 +234,46 @@ where
 }
 
 pub fn parse(input: &str) -> Result<Vec<String>, combine::stream::easy::Errors<char, &str, usize>> {
+    Ok(names(input)?.unique().collect())
+}
+
+/// Use `names`, not [`parse`], when a short expression can stand for a very long list: the
+/// caller can stop early, because a name is made only when the caller asks for it. The errors
+/// are those of [`parse`], found before the first name, and the order is that of [`parse`].
+///
+/// `names` keeps the duplicates. To remove them, it must remember each name that it gave, and
+/// a short expression can have very many duplicates: `a[1,1][1,1]…` with 40 groups has 2^40
+/// combinations and one name, so a `take(2)` on the unique names would never end. With the
+/// duplicates kept, the memory is in the order of the expression and the time is in the order
+/// of the names taken. [`parse`] is `names` with the duplicates removed.
+///
+/// To put a limit on a list, take one name more than the limit, and refuse the list when that
+/// name comes:
+///
+/// ```
+/// const MAX: usize = 1_000;
+///
+/// let xs: Vec<String> = hostlist_parser::names("n[1-100000000]")
+///     .map_err(|e| e.to_string())?
+///     .take(MAX + 1)
+///     .collect();
+///
+/// assert!(xs.len() > MAX, "refuse a list of more than {MAX} names");
+/// # Ok::<(), String>(())
+/// ```
+pub fn names(
+    input: &str,
+) -> Result<impl Iterator<Item = String>, combine::stream::easy::Errors<char, &str, usize>> {
     let (hosts, _) = hostlists()
         .easy_parse(input)
         .map_err(|err| err.map_position(|p| p.translate_position(input)))?;
 
-    Ok(hosts
-        .into_iter()
-        .flat_map(|parts| {
-            parts
-                .into_iter()
-                .multi_cartesian_product()
-                .map(|xs| xs.concat())
-        })
-        .unique()
-        .collect())
+    Ok(hosts.into_iter().flat_map(|parts| {
+        parts
+            .into_iter()
+            .multi_cartesian_product()
+            .map(|xs| xs.concat())
+    }))
 }
 
 #[cfg(test)]
@@ -271,6 +297,16 @@ mod tests {
             prop::collection::vec((0_u64..5, prop::option::of(0_u64..5)), 1..3)
                 .prop_map(Piece::Group),
         ]
+    }
+
+    fn lists() -> impl Strategy<Value = Vec<Vec<Piece>>> {
+        prop::collection::vec(prop::collection::vec(piece(), 1..4), 1..4)
+    }
+
+    fn list(xs: &[Vec<Piece>]) -> String {
+        xs.iter()
+            .map(|x| format!("~{}~", x.iter().map(template).join("")))
+            .join(",")
     }
 
     fn template(x: &Piece) -> String {
@@ -324,11 +360,8 @@ mod tests {
         }
 
         #[test]
-        fn parse_ignores_whitespace_at_the_edges(xs in prop::collection::vec(prop::collection::vec(piece(), 1..4), 1..4), ws in prop::collection::vec("[ \t\n\u{a0}]{0,2}", 1..8)) {
-            let text = xs
-                .iter()
-                .map(|x| format!("~{}~", x.iter().map(template).join("")))
-                .join(",");
+        fn parse_ignores_whitespace_at_the_edges(xs in lists(), ws in prop::collection::vec("[ \t\n\u{a0}]{0,2}", 1..8)) {
+            let text = list(&xs);
 
             let plain = text.replace('~', "");
 
@@ -338,6 +371,16 @@ mod tests {
                 .collect();
 
             prop_assert_eq!(parse(&spaced).map_err(|e| e.to_string()), Ok(parse(&plain).unwrap()));
+        }
+
+        #[test]
+        fn parse_is_names_without_duplicates(xs in lists()) {
+            let text = list(&xs).replace('~', "");
+
+            prop_assert_eq!(
+                parse(&text).map_err(|e| e.to_string()),
+                names(&text).map(|xs| xs.unique().collect()).map_err(|e| e.to_string())
+            );
         }
     }
 
@@ -514,6 +557,44 @@ mod tests {
             ("Whitespace between two numbers in brackets", "n[1 2]"),
         ] {
             assert_debug_snapshot!(name, parse(x));
+        }
+    }
+
+    fn first_three(input: &str) -> Result<Vec<String>, String> {
+        names(input)
+            .map(|xs| xs.take(3).collect())
+            .map_err(|e| e.to_string())
+    }
+
+    #[test]
+    fn test_names_gives_the_first_names_of_the_full_range_of_u64() {
+        assert_eq!(
+            first_three("a[1-18446744073709551615]"),
+            Ok(["a1", "a2", "a3"].map(String::from).to_vec())
+        );
+    }
+
+    #[test]
+    fn test_names_gives_the_first_duplicates_of_40_groups() {
+        assert_eq!(
+            first_three(&format!("a{}", "[1,1]".repeat(40))),
+            Ok(vec![format!("a{}", "1".repeat(40)); 3])
+        );
+    }
+
+    #[test]
+    fn test_names_gives_the_errors_of_parse() {
+        for x in [
+            "",
+            " ",
+            "a ,",
+            "n[1 2]",
+            "node [1-2]",
+            "hostname[01-009]",
+            "test[00☃-002]",
+            "a[1-18446744073709551616]",
+        ] {
+            assert_eq!(names(x).map(|_| ()), parse(x).map(|_| ()), "{x:?}");
         }
     }
 
