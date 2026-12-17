@@ -1,11 +1,13 @@
 [package]
 authors = ["EMF Team <emf@whamcloud.com>"]
+categories = ["parser-implementations"]
 description = "Parses hostlist expressions into a Vec of Strings"
 edition = "2021"
+include = ["/src", "/README.md", "/LICENSE"]
 keywords = ["hostlist", "pdsh", "hpc", "cluster"]
 license = "MIT"
-name = "hostlist-parser"
-repository = "https://github.com/TheLustreCollective/hostlist-parser"
+name = "hostlister"
+repository = "https://github.com/TheLustreCollective/hostlister"
 version = "0.2.0"
 
 [dependencies]

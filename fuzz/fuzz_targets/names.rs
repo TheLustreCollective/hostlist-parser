@@ -1,7 +1,7 @@
 #![no_main]
 
-use hostlist_parser::{names, parse};
-use hostlist_parser_fuzz::{is_host_char, small};
+use hostlister::{names, parse};
+use hostlister_fuzz::{is_host_char, small};
 use libfuzzer_sys::fuzz_target;
 use std::collections::BTreeSet;
 

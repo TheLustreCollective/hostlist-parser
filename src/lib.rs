@@ -246,21 +246,6 @@ pub fn parse(input: &str) -> Result<Vec<String>, combine::stream::easy::Errors<c
 /// combinations and one name, so a `take(2)` on the unique names would never end. With the
 /// duplicates kept, the memory is in the order of the expression and the time is in the order
 /// of the names taken. [`parse`] is `names` with the duplicates removed.
-///
-/// To put a limit on a list, take one name more than the limit, and refuse the list when that
-/// name comes:
-///
-/// ```
-/// const MAX: usize = 1_000;
-///
-/// let xs: Vec<String> = hostlist_parser::names("n[1-100000000]")
-///     .map_err(|e| e.to_string())?
-///     .take(MAX + 1)
-///     .collect();
-///
-/// assert!(xs.len() > MAX, "refuse a list of more than {MAX} names");
-/// # Ok::<(), String>(())
-/// ```
 pub fn names(
     input: &str,
 ) -> Result<impl Iterator<Item = String>, combine::stream::easy::Errors<char, &str, usize>> {
@@ -579,6 +564,18 @@ mod tests {
         assert_eq!(
             first_three(&format!("a{}", "[1,1]".repeat(40))),
             Ok(vec![format!("a{}", "1".repeat(40)); 3])
+        );
+    }
+
+    #[test]
+    fn test_names_gives_one_name_more_than_a_limit() {
+        const MAX: usize = 1_000;
+
+        assert_eq!(
+            names("n[1-100000000]")
+                .map(|xs| xs.take(MAX + 1).count())
+                .map_err(|e| e.to_string()),
+            Ok(MAX + 1)
         );
     }
 

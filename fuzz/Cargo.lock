@@ -66,7 +66,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "hostlist-parser"
+name = "hostlister"
 version = "0.2.0"
 dependencies = [
  "combine",
@@ -74,10 +74,10 @@ dependencies = [
 ]
 
 [[package]]
-name = "hostlist-parser-fuzz"
+name = "hostlister-fuzz"
 version = "0.0.0"
 dependencies = [
- "hostlist-parser",
+ "hostlister",
  "libfuzzer-sys",
 ]
 

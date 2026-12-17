@@ -1,7 +1,7 @@
 #![no_main]
 
-use hostlist_parser::{fold, parse};
-use hostlist_parser_fuzz::{is_host_char, set, small};
+use hostlister::{fold, parse};
+use hostlister_fuzz::{is_host_char, set, small};
 use libfuzzer_sys::fuzz_target;
 
 fn round_trip<S: AsRef<str>>(xs: &[S]) {

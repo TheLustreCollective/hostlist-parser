@@ -1,7 +1,7 @@
 [package]
 edition = "2024"
 license = "MIT"
-name = "hostlist-parser-fuzz"
+name = "hostlister-fuzz"
 publish = false
 version = "0.0.0"
 
@@ -11,7 +11,7 @@ cargo-fuzz = true
 [workspace]
 
 [dependencies]
-hostlist-parser = { path = ".." }
+hostlister = { path = ".." }
 libfuzzer-sys = "0.4.13"
 
 [[bin]]

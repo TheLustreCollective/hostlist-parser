@@ -1,6 +1,6 @@
 # Fuzzing
 
-Coverage-guided fuzz targets for `hostlist-parser`, run with
+Coverage-guided fuzz targets for `hostlister`, run with
 [`cargo fuzz`](https://github.com/rust-fuzz/cargo-fuzz) (libFuzzer). This
 directory is a workspace of its own with its own lock file and a pinned nightly
 in [`rust-toolchain.toml`](rust-toolchain.toml), so the crate and its checks do

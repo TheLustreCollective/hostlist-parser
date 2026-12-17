@@ -1,7 +1,7 @@
 #![no_main]
 
-use hostlist_parser::parse;
-use hostlist_parser_fuzz::{is_host_char, set, small, whitespace_inside_an_item};
+use hostlister::parse;
+use hostlister_fuzz::{is_host_char, set, small, whitespace_inside_an_item};
 use libfuzzer_sys::fuzz_target;
 
 fuzz_target!(|text: &str| {
