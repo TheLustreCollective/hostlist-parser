@@ -1,79 +1,157 @@
-name: rust
+name: Rust
+
 on:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
   push:
     branches:
       - master
-  schedule:
-    - cron: "00 01 * * *"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/master' }}
+
+env:
+  CARGO_TERM_COLOR: always
+  RUST_BACKTRACE: 1
+
+defaults:
+  run:
+    shell: bash -euxo pipefail {0}
 
 jobs:
-  check:
-    name: Check
+  cargo_fmt:
+    name: Cargo Fmt
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v1
-      - uses: actions-rs/toolchain@v1
+      - uses: actions/checkout@v7
+      - uses: actions-rust-lang/setup-rust-toolchain@v2
         with:
-          toolchain: stable
-          override: true
-      - uses: actions-rs/cargo@v1
-        with:
-          command: check
-
-  check-wasm:
-    name: Wasm Check
+          toolchain: nightly
+          components: rustfmt
+      - run: cargo fmt -- --check
+  cargo_deny:
+    name: Cargo Deny
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v1
-      - uses: actions-rs/toolchain@v1
+      - uses: actions/checkout@v7
+      - uses: actions-rust-lang/setup-rust-toolchain@v2
+      - uses: taiki-e/install-action@v2
         with:
-          toolchain: stable
+          tool: cargo-deny
+      - run: cargo deny --locked check
+  taplo_machete_ast_grep:
+    name: Taplo Fmt + Cargo Machete + ast-grep
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions-rust-lang/setup-rust-toolchain@v2
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: taplo-cli,cargo-machete,ast-grep
+      - run: taplo format --check
+      - run: cargo machete
+      - run: ast-grep test
+      - run: ast-grep scan
+  cargo_check:
+    name: Cargo Check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions-rust-lang/setup-rust-toolchain@v2
+      - run: cargo check --all-targets --locked
+  cargo_wasm:
+    name: Cargo Check Wasm
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions-rust-lang/setup-rust-toolchain@v2
+        with:
           target: wasm32-unknown-unknown
-          override: true
-      - uses: actions-rs/cargo@v1
-        with:
-          command: check
-
-  test:
-    name: Test Suite
+      - run: cargo ci-wasm
+  cargo_clippy:
+    name: Cargo Clippy
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v1
-      - uses: actions-rs/toolchain@v1
+      - uses: actions/checkout@v7
+      - uses: actions-rust-lang/setup-rust-toolchain@v2
         with:
-          toolchain: stable
-          override: true
-      - uses: actions-rs/cargo@v1
-        with:
-          command: test
-
-  fmt:
-    name: Rustfmt
+          components: clippy
+      - run: cargo ci-clippy
+  cargo_doc:
+    name: Cargo Doc
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v1
-      - uses: actions-rs/toolchain@v1
-        with:
-          toolchain: stable
-          override: true
-      - run: rustup component add rustfmt
-      - uses: actions-rs/cargo@v1
-        with:
-          command: fmt
-          args: --all -- --check
-
-  clippy:
-    name: Clippy
+      - uses: actions/checkout@v7
+      - uses: actions-rust-lang/setup-rust-toolchain@v2
+      - run: cargo doc --no-deps --keep-going
+  cargo_test:
+    name: Cargo Test
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v1
-      - uses: actions-rs/toolchain@v1
+      - uses: actions/checkout@v7
+      - uses: actions-rust-lang/setup-rust-toolchain@v2
+      - uses: taiki-e/install-action@nextest
+      - run: cargo nt
+      - run: cargo test --doc
+  cargo_coverage:
+    name: Cargo Coverage
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions-rust-lang/setup-rust-toolchain@v2
         with:
-          toolchain: stable
-          override: true
-      - run: rustup component add clippy
-      - uses: actions-rs/cargo@v1
+          components: llvm-tools-preview
+      - uses: taiki-e/install-action@v2
         with:
-          command: clippy
-          args: -- -D warnings
+          tool: cargo-llvm-cov,nextest
+      - run: cargo ci-coverage --codecov --output-path codecov.json
+      - run: cargo llvm-cov report --lcov --output-path lcov.info
+      - uses: actions/upload-artifact@v7
+        with:
+          name: lcov
+          path: lcov.info
+          retention-days: 1
+      - uses: codecov/codecov-action@v7
+        with:
+          files: codecov.json
+          disable_search: true
+          fail_ci_if_error: true
+          use_oidc: ${{ github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository }}
+  cargo_crap:
+    name: Cargo Crap
+    needs: cargo_coverage
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions-rust-lang/setup-rust-toolchain@v2
+      - uses: actions/download-artifact@v8
+        with:
+          name: lcov
+      - uses: minikin/cargo-crap@aac0d62747ac049476fdc4982997d33002a126c0 # v0.10.0
+        with:
+          version: 0.10.0
+          lcov: lcov.info
+          args: --workspace
+          fail-above: true
+          fail-regression: false
+          comment: true
+  slopguard:
+    name: Slopguard
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions-rust-lang/setup-rust-toolchain@v2
+      - run: cargo install slopguard-cli --version 0.1.42 --locked
+      - run: slopguard scan --no-ai --no-colors --report-unused-disable .

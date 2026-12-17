@@ -1,0 +1,22 @@
+[alias]
+ci-clippy = "clippy --all-targets --locked"
+ci-coverage = "llvm-cov nextest --tests"
+ci-wasm = "check --target wasm32-unknown-unknown --locked"
+nt = "nextest run --tests"
+read-docs = "doc --open"
+setup = """install \
+  ast-grep \
+  cargo-insta \
+  cargo-machete \
+  cargo-deny \
+  crusty-hooks \
+  just \
+  cargo-nextest \
+  taplo-cli \
+  ripgrep \
+  --locked"""
+
+[build]
+rustdocflags = ["-Dunreachable-pub", "-Dwarnings"]
+rustflags = ["-Dunreachable-pub"]
+warnings = "deny"

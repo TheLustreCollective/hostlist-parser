@@ -1,12 +1,14 @@
 [package]
-authors = ["EMF Team <emf@whamcloud.com>"]
-description = "Parses hostlist expressions into a Vec of Strings"
+authors = ["The Lustre Collective <ore@thelustrecollective.com>"]
+categories = ["parser-implementations"]
+description = "Parses a hostlist expression such as node[1-10] into host names, and folds host names back into an expression"
 edition = "2021"
+include = ["/src", "/README.md", "/LICENSE"]
 keywords = ["hostlist", "pdsh", "hpc", "cluster"]
 license = "MIT"
-name = "hostlist-parser"
-repository = "https://github.com/whamcloud/hostlist-parser"
-version = "0.1.6"
+name = "hostlister"
+repository = "https://github.com/TheLustreCollective/hostlister"
+version = "0.2.0"
 
 [dependencies]
 combine = "4.6"
@@ -14,3 +16,19 @@ itertools = "0.12"
 
 [dev-dependencies]
 insta = "1"
+proptest = "1.11.0"
+
+[lints.rust]
+unreachable_pub = "deny"
+
+[lints.clippy]
+cast_lossless = "warn"
+cast_possible_wrap = "warn"
+disallowed_macros = "deny"
+disallowed_types = "deny"
+indexing_slicing = "deny"
+mod_module_files = "deny"
+uninlined_format_args = "warn"
+unreadable_literal = "deny"
+unseparated_literal_suffix = "deny"
+unwrap_used = "deny"

@@ -1,0 +1,51 @@
+[package]
+edition = "2024"
+license = "MIT"
+name = "hostlister-fuzz"
+publish = false
+version = "0.0.0"
+
+[package.metadata]
+cargo-fuzz = true
+
+[workspace]
+
+[dependencies]
+hostlister = { path = ".." }
+libfuzzer-sys = "0.4.13"
+
+[[bin]]
+bench = false
+doc = false
+name = "parse"
+path = "fuzz_targets/parse.rs"
+test = false
+
+[[bin]]
+bench = false
+doc = false
+name = "names"
+path = "fuzz_targets/names.rs"
+test = false
+
+[[bin]]
+bench = false
+doc = false
+name = "fold"
+path = "fuzz_targets/fold.rs"
+test = false
+
+[lints.rust]
+unreachable_pub = "deny"
+
+[lints.clippy]
+cast_lossless = "warn"
+cast_possible_wrap = "warn"
+disallowed_macros = "deny"
+disallowed_types = "deny"
+indexing_slicing = "deny"
+mod_module_files = "deny"
+uninlined_format_args = "warn"
+unreadable_literal = "deny"
+unseparated_literal_suffix = "deny"
+unwrap_used = "deny"

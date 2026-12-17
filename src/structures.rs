@@ -2,36 +2,42 @@
 // Use of this source code is governed by a MIT-style
 // license that can be found in the LICENSE file.
 
+use itertools::Either;
+use std::{
+    iter::{Flatten, Once, Rev},
+    ops::RangeInclusive,
+    vec,
+};
+
 #[derive(Debug, Clone)]
 pub(crate) enum RangeOutput {
-    Range(usize, bool, u64, u64),
-    RangeReversed(usize, bool, u64, u64),
+    Range(usize, u64, u64),
+    RangeReversed(usize, u64, u64),
     Disjoint(Vec<(usize, u64)>),
 }
 
-impl RangeOutput {
-    pub(crate) fn iter(&self) -> RangeOutputIter {
+impl IntoIterator for RangeOutput {
+    type Item = String;
+    type IntoIter = RangeOutputIter;
+
+    fn into_iter(self) -> Self::IntoIter {
         match self {
-            RangeOutput::Range(prefix, same_prefix_len, start, end) => {
-                RangeOutputIter::External(*prefix, *same_prefix_len, Box::new(*start..=*end))
+            RangeOutput::Range(zeros, start, end) => {
+                RangeOutputIter::Up(token_width(zeros, start), start..=end)
             }
-            RangeOutput::RangeReversed(prefix, same_prefix_len, end, start) => {
-                RangeOutputIter::External(
-                    *prefix,
-                    *same_prefix_len,
-                    Box::new((*end..=*start).rev()),
-                )
+            RangeOutput::RangeReversed(zeros, end, start) => {
+                RangeOutputIter::Down(token_width(zeros, end), (end..=start).rev())
             }
-            RangeOutput::Disjoint(xs) => {
-                RangeOutputIter::Internal(Box::new(xs.clone().into_iter()))
-            }
+            RangeOutput::Disjoint(xs) => RangeOutputIter::Disjoint(xs.into_iter()),
         }
     }
 }
 
+#[derive(Clone)]
 pub(crate) enum RangeOutputIter {
-    External(usize, bool, Box<dyn Iterator<Item = u64>>),
-    Internal(Box<dyn Iterator<Item = (usize, u64)>>),
+    Up(usize, RangeInclusive<u64>),
+    Down(usize, Rev<RangeInclusive<u64>>),
+    Disjoint(vec::IntoIter<(usize, u64)>),
 }
 
 impl Iterator for RangeOutputIter {
@@ -39,24 +45,21 @@ impl Iterator for RangeOutputIter {
 
     fn next(&mut self) -> Option<Self::Item> {
         match self {
-            RangeOutputIter::External(prefix, same_prefix_len, xs) => xs
-                .next()
-                .map(|x| format_num_prefix(x, *prefix, *same_prefix_len)),
-            RangeOutputIter::Internal(xs) => xs
-                .next()
-                .map(|(prefix, x)| format_num_prefix(x, prefix, true)),
+            RangeOutputIter::Up(width, xs) => xs.next().map(|x| pad(*width, x)),
+            RangeOutputIter::Down(width, xs) => xs.next().map(|x| pad(*width, x)),
+            RangeOutputIter::Disjoint(xs) => {
+                xs.next().map(|(zeros, x)| pad(token_width(zeros, x), x))
+            }
         }
     }
 }
 
-pub(crate) fn format_num_prefix(num: u64, prefix: usize, same_prefix_len: bool) -> String {
-    let width = if same_prefix_len {
-        prefix + num.to_string().len()
-    } else {
-        prefix + 1
-    };
+fn pad(width: usize, x: u64) -> String {
+    format!("{x:0>width$}")
+}
 
-    format!("{num:0>width$}")
+fn token_width(zeros: usize, num: u64) -> usize {
+    zeros + num.to_string().len()
 }
 
 #[derive(Debug, Clone)]
@@ -65,17 +68,16 @@ pub(crate) enum Part {
     Range(Vec<RangeOutput>),
 }
 
-impl Part {
-    pub(crate) fn get_ranges(&self) -> Option<&Vec<RangeOutput>> {
+impl IntoIterator for Part {
+    type Item = String;
+    type IntoIter = Either<Once<String>, Flatten<vec::IntoIter<RangeOutput>>>;
+
+    fn into_iter(self) -> Self::IntoIter {
         match self {
-            Part::Range(xs) => Some(xs),
-            _ => None,
+            Part::String(x) => Either::Left(std::iter::once(x)),
+            Part::Range(xs) => Either::Right(xs.into_iter().flatten()),
         }
     }
-}
-
-pub(crate) fn flatten_ranges(xs: &[RangeOutput]) -> Vec<String> {
-    xs.iter().flat_map(|x| x.iter()).collect()
 }
 
 #[cfg(test)]
@@ -85,15 +87,13 @@ mod tests {
 
     #[test]
     fn test_range_output_range_iter() {
-        assert_debug_snapshot!(RangeOutput::Range(3, false, 1, 10)
-            .iter()
-            .collect::<Vec<_>>());
+        assert_debug_snapshot!(RangeOutput::Range(3, 1, 10).into_iter().collect::<Vec<_>>());
     }
 
     #[test]
     fn test_range_output_disjoint_iter() {
         assert_debug_snapshot!(RangeOutput::Disjoint(vec![(0, 1), (1, 10)])
-            .iter()
+            .into_iter()
             .collect::<Vec<_>>());
     }
 }
