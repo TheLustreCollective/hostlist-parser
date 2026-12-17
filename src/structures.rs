@@ -2,6 +2,13 @@
 // Use of this source code is governed by a MIT-style
 // license that can be found in the LICENSE file.
 
+use itertools::Either;
+use std::{
+    iter::{Flatten, Once, Rev},
+    ops::RangeInclusive,
+    vec,
+};
+
 #[derive(Debug, Clone)]
 pub(crate) enum RangeOutput {
     Range(usize, u64, u64),
@@ -9,26 +16,28 @@ pub(crate) enum RangeOutput {
     Disjoint(Vec<(usize, u64)>),
 }
 
-impl RangeOutput {
-    pub(crate) fn iter(&self) -> RangeOutputIter {
+impl IntoIterator for RangeOutput {
+    type Item = String;
+    type IntoIter = RangeOutputIter;
+
+    fn into_iter(self) -> Self::IntoIter {
         match self {
             RangeOutput::Range(zeros, start, end) => {
-                RangeOutputIter::External(token_width(*zeros, *start), Box::new(*start..=*end))
+                RangeOutputIter::Up(token_width(zeros, start), start..=end)
             }
-            RangeOutput::RangeReversed(zeros, end, start) => RangeOutputIter::External(
-                token_width(*zeros, *end),
-                Box::new((*end..=*start).rev()),
-            ),
-            RangeOutput::Disjoint(xs) => {
-                RangeOutputIter::Internal(Box::new(xs.clone().into_iter()))
+            RangeOutput::RangeReversed(zeros, end, start) => {
+                RangeOutputIter::Down(token_width(zeros, end), (end..=start).rev())
             }
+            RangeOutput::Disjoint(xs) => RangeOutputIter::Disjoint(xs.into_iter()),
         }
     }
 }
 
+#[derive(Clone)]
 pub(crate) enum RangeOutputIter {
-    External(usize, Box<dyn Iterator<Item = u64>>),
-    Internal(Box<dyn Iterator<Item = (usize, u64)>>),
+    Up(usize, RangeInclusive<u64>),
+    Down(usize, Rev<RangeInclusive<u64>>),
+    Disjoint(vec::IntoIter<(usize, u64)>),
 }
 
 impl Iterator for RangeOutputIter {
@@ -36,14 +45,17 @@ impl Iterator for RangeOutputIter {
 
     fn next(&mut self) -> Option<Self::Item> {
         match self {
-            RangeOutputIter::External(width, xs) => xs.next().map(|x| format!("{x:0>width$}")),
-            RangeOutputIter::Internal(xs) => xs.next().map(|(zeros, x)| {
-                let width = token_width(zeros, x);
-
-                format!("{x:0>width$}")
-            }),
+            RangeOutputIter::Up(width, xs) => xs.next().map(|x| pad(*width, x)),
+            RangeOutputIter::Down(width, xs) => xs.next().map(|x| pad(*width, x)),
+            RangeOutputIter::Disjoint(xs) => {
+                xs.next().map(|(zeros, x)| pad(token_width(zeros, x), x))
+            }
         }
     }
+}
+
+fn pad(width: usize, x: u64) -> String {
+    format!("{x:0>width$}")
 }
 
 fn token_width(zeros: usize, num: u64) -> usize {
@@ -56,17 +68,16 @@ pub(crate) enum Part {
     Range(Vec<RangeOutput>),
 }
 
-impl Part {
-    pub(crate) fn names(&self) -> Vec<String> {
+impl IntoIterator for Part {
+    type Item = String;
+    type IntoIter = Either<Once<String>, Flatten<vec::IntoIter<RangeOutput>>>;
+
+    fn into_iter(self) -> Self::IntoIter {
         match self {
-            Part::String(x) => vec![x.clone()],
-            Part::Range(xs) => flatten_ranges(xs),
+            Part::String(x) => Either::Left(std::iter::once(x)),
+            Part::Range(xs) => Either::Right(xs.into_iter().flatten()),
         }
     }
-}
-
-fn flatten_ranges(xs: &[RangeOutput]) -> Vec<String> {
-    xs.iter().flat_map(|x| x.iter()).collect()
 }
 
 #[cfg(test)]
@@ -76,13 +87,13 @@ mod tests {
 
     #[test]
     fn test_range_output_range_iter() {
-        assert_debug_snapshot!(RangeOutput::Range(3, 1, 10).iter().collect::<Vec<_>>());
+        assert_debug_snapshot!(RangeOutput::Range(3, 1, 10).into_iter().collect::<Vec<_>>());
     }
 
     #[test]
     fn test_range_output_disjoint_iter() {
         assert_debug_snapshot!(RangeOutput::Disjoint(vec![(0, 1), (1, 10)])
-            .iter()
+            .into_iter()
             .collect::<Vec<_>>());
     }
 }

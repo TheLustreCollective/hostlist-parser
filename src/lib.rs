@@ -239,11 +239,10 @@ pub fn parse(input: &str) -> Result<Vec<String>, combine::stream::easy::Errors<c
         .map_err(|err| err.map_position(|p| p.translate_position(input)))?;
 
     Ok(hosts
-        .iter()
+        .into_iter()
         .flat_map(|parts| {
             parts
-                .iter()
-                .map(Part::names)
+                .into_iter()
                 .multi_cartesian_product()
                 .map(|xs| xs.concat())
         })
