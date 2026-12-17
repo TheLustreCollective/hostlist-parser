@@ -5,7 +5,7 @@ edition = "2021"
 keywords = ["hostlist", "pdsh", "hpc", "cluster"]
 license = "MIT"
 name = "hostlist-parser"
-repository = "https://github.com/whamcloud/hostlist-parser"
+repository = "https://github.com/TheLustreCollective/hostlist-parser"
 version = "0.2.0"
 
 [dependencies]

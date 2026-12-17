@@ -24,3 +24,19 @@ assert_eq!(fold(["oss01-ib", "oss02-ib", "mds1"]), "mds1,oss[01-02]-ib");
 ```
 
 Zero padding is kept: `n1` and `n01` are different hosts, so they fold into different groups.
+
+## Checks
+
+`.github/workflows/rust.yml` runs on each pull request and on `master`: `rustfmt`,
+`cargo deny`, `taplo`, `cargo machete`, the `ast-grep` rules in `rules/`,
+`cargo check` for the host and for `wasm32-unknown-unknown`, `clippy`,
+`cargo doc`, the tests, coverage, `cargo crap` (no function above 30) and
+`slopguard`. The pre-commit hook in `.crusty-hooks.toml` runs the fast
+checks; `cargo setup` installs the tools and `crusty-hooks init` installs
+the hook.
+
+## Fuzz tests
+
+`fuzz/` holds `cargo fuzz` targets for `parse` and `fold`.
+`.github/workflows/fuzz.yml` runs each target for one minute on a pull
+request and for 30 minutes each night. See [`fuzz/README.md`](fuzz/README.md).
