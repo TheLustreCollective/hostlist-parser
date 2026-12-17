@@ -57,15 +57,15 @@ pub(crate) enum Part {
 }
 
 impl Part {
-    pub(crate) fn get_ranges(&self) -> Option<&Vec<RangeOutput>> {
+    pub(crate) fn names(&self) -> Vec<String> {
         match self {
-            Part::Range(xs) => Some(xs),
-            _ => None,
+            Part::String(x) => vec![x.clone()],
+            Part::Range(xs) => flatten_ranges(xs),
         }
     }
 }
 
-pub(crate) fn flatten_ranges(xs: &[RangeOutput]) -> Vec<String> {
+fn flatten_ranges(xs: &[RangeOutput]) -> Vec<String> {
     xs.iter().flat_map(|x| x.iter()).collect()
 }
 

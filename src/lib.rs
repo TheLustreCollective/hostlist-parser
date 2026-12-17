@@ -6,7 +6,7 @@ mod fold;
 mod structures;
 
 pub use crate::fold::fold;
-use crate::structures::{flatten_ranges, Part, RangeOutput};
+use crate::structures::{Part, RangeOutput};
 use combine::{
     attempt, between, choice, eof,
     error::{ParseError, StreamError},
@@ -205,46 +205,17 @@ pub fn parse(input: &str) -> Result<Vec<String>, combine::stream::easy::Errors<c
         .easy_parse(input)
         .map_err(|err| err.map_position(|p| p.translate_position(input)))?;
 
-    let mut xs = vec![];
-
-    for parts in hosts {
-        let x_prod: Vec<_> = parts
-            .iter()
-            .filter_map(Part::get_ranges)
-            .map(|xs| flatten_ranges(xs))
-            .multi_cartesian_product()
-            .collect();
-
-        // No ranges means no interpolation
-        if x_prod.is_empty() {
-            let mut s = String::new();
-
-            for p in parts.clone() {
-                if let Part::String(x) = p {
-                    s.push_str(&x)
-                }
-            }
-
-            xs.push(s);
-        } else {
-            for ys in x_prod {
-                let mut it = ys.iter();
-
-                let mut s = String::new();
-
-                for p in parts.clone() {
-                    match p {
-                        Part::String(x) => s.push_str(&x),
-                        Part::Range(_) => s.push_str(it.next().unwrap()),
-                    }
-                }
-
-                xs.push(s);
-            }
-        }
-    }
-
-    Ok(xs.into_iter().unique().collect())
+    Ok(hosts
+        .iter()
+        .flat_map(|parts| {
+            parts
+                .iter()
+                .map(Part::names)
+                .multi_cartesian_product()
+                .map(|xs| xs.concat())
+        })
+        .unique()
+        .collect())
 }
 
 #[cfg(test)]
@@ -492,7 +463,12 @@ mod tests {
     fn ends(input: &str) -> String {
         let xs = parse(input).unwrap();
 
-        format!("{:?} {:?} {}", &xs[..3], &xs[xs.len() - 2..], xs.len())
+        format!(
+            "{:?} {:?} {}",
+            xs.first_chunk::<3>().unwrap(),
+            xs.last_chunk::<2>().unwrap(),
+            xs.len()
+        )
     }
 
     #[test]
