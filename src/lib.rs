@@ -187,7 +187,12 @@ where
     between(
         open_bracket(),
         close_bracket(),
-        sep_by1(range_digits().or(disjoint_digits()), comma()),
+        sep_by1(
+            optional_spaces()
+                .with(range_digits().or(disjoint_digits()))
+                .skip(optional_spaces()),
+            comma(),
+        ),
     )
 }
 
@@ -196,26 +201,28 @@ where
     I: Stream<Token = char>,
     I::Error: ParseError<I::Token, I::Range, I::Position>,
 {
-    repeat_until(
-        choice([
-            range().map(Part::Range).left(),
-            optional_spaces()
-                .with(host_elements())
-                .map(Part::String)
-                .right(),
-        ])
-        .skip(whitespace_inside()),
-        attempt(optional_spaces().skip(ignore(comma()).or(eof()))),
-    )
-    .and_then(|xs: Vec<_>| {
-        if xs.is_empty() {
-            Err(StreamErrorFor::<I>::unexpected_static_message(
-                "no host found",
-            ))
-        } else {
-            Ok(xs)
-        }
-    })
+    optional_spaces()
+        .silent()
+        .with(repeat_until(
+            choice([
+                range().map(Part::Range).left(),
+                optional_spaces()
+                    .with(host_elements())
+                    .map(Part::String)
+                    .right(),
+            ])
+            .skip(whitespace_inside()),
+            attempt(optional_spaces().skip(ignore(comma()).or(eof()))),
+        ))
+        .and_then(|xs: Vec<_>| {
+            if xs.is_empty() {
+                Err(StreamErrorFor::<I>::unexpected_static_message(
+                    "no host found",
+                ))
+            } else {
+                Ok(xs)
+            }
+        })
 }
 
 fn hostlists<I>() -> impl Parser<I, Output = Vec<Vec<Part>>>
@@ -223,7 +230,7 @@ where
     I: Stream<Token = char>,
     I::Error: ParseError<I::Token, I::Range, I::Position>,
 {
-    sep_by1(hostlist(), optional_spaces().with(comma()))
+    sep_by1(hostlist(), attempt(optional_spaces().with(comma())))
 }
 
 pub fn parse(input: &str) -> Result<Vec<String>, combine::stream::easy::Errors<char, &str, usize>> {
@@ -252,6 +259,35 @@ mod tests {
     use proptest::prelude::*;
 
     const HOST: &str = "[a-z0-9._-]{0,6}";
+
+    #[derive(Debug, Clone)]
+    enum Piece {
+        Name(String),
+        Group(Vec<(u64, Option<u64>)>),
+    }
+
+    fn piece() -> impl Strategy<Value = Piece> {
+        prop_oneof![
+            "[a-z0-9]{1,3}".prop_map(Piece::Name),
+            prop::collection::vec((0_u64..5, prop::option::of(0_u64..5)), 1..3)
+                .prop_map(Piece::Group),
+        ]
+    }
+
+    fn template(x: &Piece) -> String {
+        match x {
+            Piece::Name(x) => x.clone(),
+            Piece::Group(xs) => format!(
+                "[{}]",
+                xs.iter()
+                    .map(|(a, b)| match b {
+                        Some(b) => format!("~{a}~-~{b}~"),
+                        None => format!("~{a}~"),
+                    })
+                    .join(",")
+            ),
+        }
+    }
 
     proptest! {
         #[test]
@@ -286,6 +322,23 @@ mod tests {
             let expected: Vec<_> = xs.iter().cloned().unique().collect();
 
             prop_assert_eq!(parse(&xs.join(sep)).map_err(|e| e.to_string()), Ok(expected));
+        }
+
+        #[test]
+        fn parse_ignores_whitespace_at_the_edges(xs in prop::collection::vec(prop::collection::vec(piece(), 1..4), 1..4), ws in prop::collection::vec("[ \t\n\u{a0}]{0,2}", 1..8)) {
+            let text = xs
+                .iter()
+                .map(|x| format!("~{}~", x.iter().map(template).join("")))
+                .join(",");
+
+            let plain = text.replace('~', "");
+
+            let spaced: String = text
+                .split('~')
+                .interleave_shortest(ws.iter().map(String::as_str).cycle())
+                .collect();
+
+            prop_assert_eq!(parse(&spaced).map_err(|e| e.to_string()), Ok(parse(&plain).unwrap()));
         }
     }
 
@@ -433,6 +486,12 @@ mod tests {
             ("Whitespace around a dash in brackets", "n[1 - 2]"),
             ("Whitespace before a comma in brackets", "n[1 ,2]"),
             ("Whitespace around numbers in brackets", "n[ 1, 2 ]"),
+            ("Whitespace after a bracket before a range", "n[ 1-2,3]"),
+            ("Whitespace after a range before a bracket", "n[1-2 ]"),
+            (
+                "Whitespace around a comma between two ranges",
+                "n[1-2 , 3-4]",
+            ),
             ("Only whitespace", "  "),
             ("Whitespace before a last comma", "a ,"),
         ] {
@@ -453,6 +512,7 @@ mod tests {
             ("Whitespace inside the second item", "a,b c"),
             ("Whitespace inside the first item", "a b,c"),
             ("Two spaces between two names", "a  b"),
+            ("Whitespace between two numbers in brackets", "n[1 2]"),
         ] {
             assert_debug_snapshot!(name, parse(x));
         }

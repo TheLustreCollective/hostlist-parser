@@ -2,20 +2,8 @@
 source: src/lib.rs
 expression: parse(x)
 ---
-Err(
-    Errors {
-        position: 3,
-        errors: [
-            Unexpected(
-                Static(
-                    "end of input",
-                ),
-            ),
-            Expected(
-                Token(
-                    ',',
-                ),
-            ),
-        ],
-    },
+Ok(
+    [
+        "a",
+    ],
 )

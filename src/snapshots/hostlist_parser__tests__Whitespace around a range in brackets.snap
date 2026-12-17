@@ -2,25 +2,9 @@
 source: src/lib.rs
 expression: parse(x)
 ---
-Err(
-    Errors {
-        position: 4,
-        errors: [
-            Unexpected(
-                Token(
-                    '-',
-                ),
-            ),
-            Expected(
-                Token(
-                    ',',
-                ),
-            ),
-            Expected(
-                Token(
-                    ']',
-                ),
-            ),
-        ],
-    },
+Ok(
+    [
+        "n1",
+        "n2",
+    ],
 )

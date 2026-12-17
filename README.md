@@ -12,7 +12,7 @@ The fn to parse a hostlist is:
 parse(input: &str,) -> Result<Vec<String>, combine::stream::easy::Errors<char, &str, usize>>
 ```
 
-Separate hosts with a comma. Whitespace may stand at the start of the text, around a comma and inside the brackets; whitespace inside a host name, as in `node1 node2`, is an error.
+Separate hosts with a comma. Whitespace may stand at the start and at the end of the text, around a comma between two hosts, and inside the brackets after `[`, before `]` and around each `,` and `-`. Whitespace inside a host name, as in `node1 node2`, `node [1-2]` or `n[1 2]`, is an error.
 
 This parser can compile to native code and also with the `wasm32-unknown-unknown` target.
 
