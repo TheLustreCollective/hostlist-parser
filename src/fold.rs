@@ -159,6 +159,11 @@ mod tests {
 
     proptest! {
         #[test]
+        fn fold_ignores_order((xs, ys) in prop::collection::vec(name(), 0..=40).prop_flat_map(|xs| (Just(xs.clone()), Just(xs).prop_shuffle()))) {
+            prop_assert_eq!(fold(&xs), fold(&ys));
+        }
+
+        #[test]
         fn parse_inverts_fold(xs in prop::collection::vec(name(), 0..=40)) {
             let folded = fold(&xs);
 

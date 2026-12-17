@@ -223,6 +223,45 @@ mod tests {
     use super::*;
     use combine::parser::EasyParser;
     use insta::{assert_debug_snapshot, assert_snapshot};
+    use proptest::prelude::*;
+
+    const HOST: &str = "[a-z0-9._-]{0,6}";
+
+    proptest! {
+        #[test]
+        fn parse_expands_a_range(prefix in HOST, suffix in HOST, start in 0_u64..1_000, len in 0_u64..50, pad in 0_usize..=5) {
+            let token = format!("{start:0>pad$}");
+
+            let width = token.len();
+
+            let expected: Vec<_> = (start..=start + len)
+                .map(|n| format!("{prefix}{n:0>width$}{suffix}"))
+                .collect();
+
+            prop_assert_eq!(parse(&format!("{prefix}[{token}-{}]{suffix}", start + len)).map_err(|e| e.to_string()), Ok(expected));
+        }
+
+        #[test]
+        fn parse_expands_a_reversed_range_with_the_width_of_its_end(prefix in HOST, suffix in HOST, end in 0_u64..1_000, len in 1_u64..50, pad in 0_usize..=5) {
+            let token = format!("{end:0>pad$}");
+
+            let width = token.len();
+
+            let expected: Vec<_> = (end..=end + len)
+                .rev()
+                .map(|n| format!("{prefix}{n:0>width$}{suffix}"))
+                .collect();
+
+            prop_assert_eq!(parse(&format!("{prefix}[{}-{token}]{suffix}", end + len)).map_err(|e| e.to_string()), Ok(expected));
+        }
+
+        #[test]
+        fn parse_keeps_the_first_of_each_name(xs in prop::collection::vec("[a-z0-9._-]{1,6}", 1..20), sep in prop::sample::select(vec![",", ", ", " , "])) {
+            let expected: Vec<_> = xs.iter().cloned().unique().collect();
+
+            prop_assert_eq!(parse(&xs.join(sep)).map_err(|e| e.to_string()), Ok(expected));
+        }
+    }
 
     #[test]
     fn test_leading_zeros() {
