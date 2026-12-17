@@ -10,7 +10,7 @@ not change. The targets use only the public API.
 
 | Target  | What it holds |
 | ------- | ------------- |
-| `parse` | Any text gives a non-empty list of unique, non-empty host names, each made of letters, digits, `-`, `.` and `_`, or an error with a reason and a position inside the text. No text panics. |
+| `parse` | Any text gives a non-empty list of unique, non-empty host names, each made of letters, digits, `-`, `.` and `_`, or an error with a reason and a position inside the text. A text that `parse` accepts has no whitespace inside an item (split at the commas outside the brackets, trimmed) outside the brackets. No text panics. |
 | `fold`  | The words of the text (runs of letters, digits, `-`, `.` and `_`) are a list of host names: `fold` and then `parse` give the same set of names, and a second `fold` gives the same expression. A text that `parse` accepts gives names that keep the same two properties. |
 
 ## The expansion limit

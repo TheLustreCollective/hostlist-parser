@@ -18,18 +18,33 @@ fn expansion(text: &str) -> Option<u64> {
     items(text).try_fold(0_u64, |n, x| n.checked_add(product(x)?))
 }
 
+pub fn whitespace_inside_an_item(text: &str) -> bool {
+    items(text).any(|x| {
+        x.trim()
+            .chars()
+            .filter(outside_brackets())
+            .any(char::is_whitespace)
+    })
+}
+
 fn items(text: &str) -> impl Iterator<Item = &str> {
+    let mut outside = outside_brackets();
+
+    text.split(move |c| outside(&c) && c == ',')
+}
+
+fn outside_brackets() -> impl FnMut(&char) -> bool {
     let mut depth = 0_usize;
 
-    text.split(move |c| {
+    move |c| {
         match c {
             '[' => depth += 1,
             ']' => depth = depth.saturating_sub(1),
             _ => {}
         }
 
-        c == ',' && depth == 0
-    })
+        depth == 0
+    }
 }
 
 fn product(item: &str) -> Option<u64> {
@@ -57,7 +72,7 @@ fn span(text: &str) -> Option<u64> {
 
 #[cfg(test)]
 mod tests {
-    use crate::{LIMIT, expansion, small};
+    use crate::{LIMIT, expansion, small, whitespace_inside_an_item};
 
     #[test]
     fn a_name_with_no_range_counts_once_for_each_item() {
@@ -107,5 +122,20 @@ mod tests {
     #[test]
     fn the_slow_range_is_not_small() {
         assert!(!small("b[01-1550150,01-6]"));
+    }
+
+    #[test]
+    fn whitespace_between_two_names_is_inside_an_item() {
+        assert!(whitespace_inside_an_item("a,b c"));
+    }
+
+    #[test]
+    fn whitespace_around_a_comma_is_outside_an_item() {
+        assert!(!whitespace_inside_an_item(" a , b\t"));
+    }
+
+    #[test]
+    fn whitespace_in_brackets_is_outside_an_item() {
+        assert!(!whitespace_inside_an_item("n[ 1, 2 - 3 ]x"));
     }
 }
