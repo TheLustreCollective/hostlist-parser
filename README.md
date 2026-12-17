@@ -45,6 +45,6 @@ the hook.
 
 ## Fuzz tests
 
-`fuzz/` holds `cargo fuzz` targets for `parse` and `fold`.
+`fuzz/` holds `cargo fuzz` targets for `parse`, `names` and `fold`.
 `.github/workflows/fuzz.yml` runs each target for one minute on a pull
 request and for 30 minutes each night. See [`fuzz/README.md`](fuzz/README.md).

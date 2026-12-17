@@ -60,6 +60,7 @@ jobs:
       matrix:
         include:
           - target: parse
+          - target: names
           - target: fold
     env:
       TARGET: ${{ matrix.target }}

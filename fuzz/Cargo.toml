@@ -24,6 +24,13 @@ test = false
 [[bin]]
 bench = false
 doc = false
+name = "names"
+path = "fuzz_targets/names.rs"
+test = false
+
+[[bin]]
+bench = false
+doc = false
 name = "fold"
 path = "fuzz_targets/fold.rs"
 test = false
