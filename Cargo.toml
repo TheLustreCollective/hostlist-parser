@@ -1,7 +1,7 @@
 [package]
-authors = ["EMF Team <emf@whamcloud.com>"]
+authors = ["The Lustre Collective <ore@thelustrecollective.com>"]
 categories = ["parser-implementations"]
-description = "Parses hostlist expressions into a Vec of Strings"
+description = "Parses a hostlist expression such as node[1-10] into host names, and folds host names back into an expression"
 edition = "2021"
 include = ["/src", "/README.md", "/LICENSE"]
 keywords = ["hostlist", "pdsh", "hpc", "cluster"]
