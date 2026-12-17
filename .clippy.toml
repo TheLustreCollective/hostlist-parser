@@ -1,0 +1,6 @@
+allow-unwrap-in-tests = true
+disallowed-macros = ["std::dbg", "std::println", "std::eprintln"]
+disallowed-types = [
+  { path = "std::collections::HashMap", reason = "Use BTreeMap: fold gives one canonical order (CLAUDE.md)." },
+  { path = "std::collections::HashSet", reason = "Use BTreeSet: fold gives one canonical order (CLAUDE.md)." },
+]

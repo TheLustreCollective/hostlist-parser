@@ -1,0 +1,2 @@
+[scan]
+test_paths = ["**/fuzz/**", "**/tests/**"]

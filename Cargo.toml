@@ -15,3 +15,18 @@ itertools = "0.12"
 [dev-dependencies]
 insta = "1"
 proptest = "1.11.0"
+
+[lints.rust]
+unreachable_pub = "deny"
+
+[lints.clippy]
+cast_lossless = "warn"
+cast_possible_wrap = "warn"
+disallowed_macros = "deny"
+disallowed_types = "deny"
+indexing_slicing = "deny"
+mod_module_files = "deny"
+uninlined_format_args = "warn"
+unreadable_literal = "deny"
+unseparated_literal_suffix = "deny"
+unwrap_used = "deny"

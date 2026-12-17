@@ -6,7 +6,6 @@ mod fold;
 mod structures;
 
 pub use crate::fold::fold;
-
 use crate::structures::{flatten_ranges, Part, RangeOutput};
 use combine::{
     attempt, between, choice, eof,
